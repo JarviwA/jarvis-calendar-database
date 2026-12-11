@@ -1,0 +1,6 @@
+{
+  "name": "jarvis-calendar-database",
+  "version": "1.0.0",
+  "description": "J.A.R.V.I.S. Interactive Calendar with JSON Database",
+  "main": "index.html"
+}
