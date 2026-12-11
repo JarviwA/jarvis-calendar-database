@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. Interactive Calendar & Database</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+    <div class="flex flex-col min-h-screen">
+        <!-- Header -->
+        <header class="border-b border-cyan-500/30 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500 flex items-center justify-center text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.3)]">
+                    <i class="fa-solid fa-atom animate-spin-slow"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-cyan-400 tracking-wider">J.A.R.V.I.S. CALENDAR</h1>
+                    <p class="text-xs text-slate-400">Database & Event Management System</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button onclick="openAddModal()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-4 py-2 rounded-lg font-semibold text-sm transition flex items-center space-x-2 shadow-[0_0_15px_rgba(6,182,212,0.4)]">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Tambah Agenda</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Calendar View -->
+            <div class="lg:col-span-2 bg-slate-900/60 border border-slate-800 rounded-2xl p-6 backdrop-blur flex flex-col">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 id="monthYearDisplay" class="text-xl font-bold text-cyan-300"></h2>
+                    <div class="flex space-x-2">
+                        <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <button onclick="goToToday()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">Hari Ini</button>
+                        <button onclick="changeMonth(1)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Days Header -->
+                <div class="grid grid-cols-7 gap-2 mb-2 text-center text-xs font-semibold text-slate-400">
+                    <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+                </div>
+
+                <!-- Days Grid -->
+                <div id="calendarDays" class="grid grid-cols-7 gap-2 flex-1"></div>
+            </div>
+
+            <!-- Sidebar / Agenda List -->
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 backdrop-blur flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-cyan-400 flex items-center space-x-2">
+                        <i class="fa-solid fa-list-check"></i>
+                        <span id="selectedDateTitle">Agenda Terpilih</span>
+                    </h3>
+                    <span id="eventCountBadge" class="text-xs bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded-full font-medium">0 agenda</span>
+                </div>
+
+                <div id="eventListContainer" class="flex-1 overflow-y-auto space-y-3 pr-1 max-h-[500px]">
+                    <!-- Dynamic Events -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Add/Edit -->
+    <div id="eventModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-cyan-500/40 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <h3 id="modalTitle" class="text-lg font-bold text-cyan-400 mb-4">Tambah Agenda Baru</h3>
+            <form id="eventForm" onsubmit="saveEvent(event)" class="space-y-4">
+                <input type="hidden" id="eventId">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Judul Agenda</label>
+                    <input type="text" id="eventTitleInput" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:border-cyan-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Tanggal</label>
+                    <input type="date" id="eventDateInput" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:border-cyan-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Keterangan / Database Catatan</label>
+                    <textarea id="eventDescInput" rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:border-cyan-500 focus:outline-none"></textarea>
+                </div>
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition">Simpan Agenda</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentDate = new Date();
+        let selectedDateStr = formatDateKey(new Date());
+        let events = JSON.parse(localStorage.getItem('jarvis_calendar_events')) || {
+            [formatDateKey(new Date())]: [
+                { id: '1', title: 'Sinkronisasi Sistem J.A.R.V.I.S.', desc: 'Pengecekan server Vercel & database Google Sheets.' }
+            ]
+        };
+
+        function formatDateKey(date) {
+            let year = date.getFullYear();
+            let month = String(date.getMonth() + 1).padStart(2, '0');
+            let day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            document.getElementById('monthYearDisplay').innerText = `${months[month]} ${year}`;
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const lastDay = new Date(year, month + 1, 0).getDate();
+            const prevLastDay = new Date(year, month, 0).getDate();
+
+            let daysContainer = document.getElementById('calendarDays');
+            daysContainer.innerHTML = '';
+
+            // Previous Month Days
+            for (let i = firstDayIndex; i > 0; i--) {
+                let dayNum = prevLastDay - i + 1;
+                daysContainer.innerHTML += `<div class="p-2 h-20 rounded-xl bg-slate-950/20 text-slate-600 text-xs font-medium flex flex-col justify-between">${dayNum}</div>`;
+            }
+
+            // Current Month Days
+            let todayStr = formatDateKey(new Date());
+            for (let i = 1; i <= lastDay; i++) {
+                let thisDateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                let isToday = thisDateStr === todayStr;
+                let isSelected = thisDateStr === selectedDateStr;
+                let hasEvents = events[thisDateStr] && events[thisDateStr].length > 0;
+
+                let borderClass = isSelected ? 'border-cyan-500 bg-cyan-500/10' : (isToday ? 'border-cyan-500/50 bg-slate-900' : 'border-slate-800 bg-slate-900/40 hover:bg-slate-800/60');
+
+                daysContainer.innerHTML += `
+                    <div onclick="selectDate('${thisDateStr}')" class="p-2 h-20 rounded-xl border ${borderClass} cursor-pointer transition flex flex-col justify-between group">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold ${isToday ? 'text-cyan-400 bg-cyan-500/20 px-1.5 py-0.5 rounded' : 'text-slate-300'}">${i}</span>
+                            ${hasEvents ? '<span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>' : ''}
+                        </div>
+                        ${hasEvents ? `<span class="text-[10px] text-cyan-300 truncate bg-cyan-950/40 px-1 rounded">${events[thisDateStr].length} agenda</span>` : ''}
+                    </div>
+                `;
+            }
+            renderEventsForSelectedDate();
+        }
+
+        function selectDate(dateStr) {
+            selectedDateStr = dateStr;
+            renderCalendar();
+        }
+
+        function renderEventsForSelectedDate() {
+            document.getElementById('selectedDateTitle').innerText = `Agenda ${selectedDateStr}`;
+            let dayEvents = events[selectedDateStr] || [];
+            document.getElementById('eventCountBadge').innerText = `${dayEvents.length} agenda`;
+
+            let container = document.getElementById('eventListContainer');
+            if (dayEvents.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-500 text-sm">
+                        <i class="fa-regular fa-calendar-xmark text-2xl mb-2 block"></i>
+                        Tidak ada agenda pada tanggal ini.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = dayEvents.map(ev => `
+                <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between space-y-2">
+                    <div>
+                        <h4 class="font-bold text-sm text-cyan-300">${ev.title}</h4>
+                        <p class="text-xs text-slate-400 mt-1">${ev.desc || 'Tanpa keterangan'}</p>
+                    </div>
+                    <div class="flex justify-end space-x-2 pt-2 border-t border-slate-800/40">
+                        <button onclick="editEvent('${ev.id}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 transition"><i class="fa-solid fa-pen mr-1"></i> Edit</button>
+                        <button onclick="deleteEvent('${ev.id}')" class="px-2.5 py-1 rounded bg-red-500/20 hover:bg-red-500/30 text-xs text-red-400 transition"><i class="fa-solid fa-trash mr-1"></i> Hapus</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function changeMonth(direction) {
+            currentDate.setMonth(currentDate.getMonth() + direction);
+            renderCalendar();
+        }
+
+        function goToToday() {
+            currentDate = new Date();
+            selectedDateStr = formatDateKey(currentDate);
+            renderCalendar();
+        }
+
+        function openAddModal() {
+            document.getElementById('modalTitle').innerText = 'Tambah Agenda Baru';
+            document.getElementById('eventId').value = '';
+            document.getElementById('eventTitleInput').value = '';
+            document.getElementById('eventDateInput').value = selectedDateStr;
+            document.getElementById('eventDescInput').value = '';
+            document.getElementById('eventModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('eventModal').classList.add('hidden');
+        }
+
+        function saveEvent(e) {
+            e.preventDefault();
+            let id = document.getElementById('eventId').value;
+            let title = document.getElementById('eventTitleInput').value;
+            let date = document.getElementById('eventDateInput').value;
+            let desc = document.getElementById('eventDescInput').value;
+
+            if (!events[date]) events[date] = [];
+
+            if (id) {
+                // Edit existing
+                for (let d in events) {
+                    events[d] = events[d].filter(ev => ev.id !== id);
+                }
+                events[date].push({ id, title, desc });
+            } else {
+                // Add new
+                let newId = 'ev_' + Date.now();
+                events[date].push({ id: newId, title, desc });
+            }
+
+            localStorage.setItem('jarvis_calendar_events', JSON.stringify(events));
+            selectedDateStr = date;
+            closeModal();
+            renderCalendar();
+        }
+
+        function editEvent(id) {
+            let found = null;
+            for (let d in events) {
+                let match = events[d].find(ev => ev.id === id);
+                if (match) {
+                    found = { ...match, date: d };
+                    break;
+                }
+            }
+            if (!found) return;
+
+            document.getElementById('modalTitle').innerText = 'Edit Agenda';
+            document.getElementById('eventId').value = found.id;
+            document.getElementById('eventTitleInput').value = found.title;
+            document.getElementById('eventDateInput').value = found.date;
+            document.getElementById('eventDescInput').value = found.desc;
+            document.getElementById('eventModal').classList.remove('hidden');
+        }
+
+        function deleteEvent(id) {
+            if (!confirm('Hapus agenda ini dari sistem?')) return;
+            for (let d in events) {
+                events[d] = events[d].filter(ev => ev.id !== id);
+            }
+            localStorage.setItem('jarvis_calendar_events', JSON.stringify(events));
+            renderCalendar();
+        }
+
+        renderCalendar();
+    </script>
+</body>
+</html>
