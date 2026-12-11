@@ -1,0 +1,5 @@
+[
+  { "id": 1, "date": "2026-12-15", "title": "Meeting Prototype Mark L", "desc": "Diskusi bersama tim lab" },
+  { "id": 2, "date": "2026-12-20", "title": "Review Sistem Keamanan", "desc": "Audit firewall markas" },
+  { "id": 3, "date": "2026-12-25", "title": "Perayaan Natal & Evaluasi Akhir Tahun", "desc": "Acara internal tim J.A.R.V.I.S." }
+]
