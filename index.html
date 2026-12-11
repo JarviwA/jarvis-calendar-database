@@ -3,356 +3,124 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>J.A.R.V.I.S. Cloud Calendar & Database</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #030712; color: #f3f4f6; }
-        .font-orbitron { font-family: 'Orbitron', sans-serif; }
-        .glass-panel { background: rgba(17, 24, 39, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(59, 130, 246, 0.2); }
-        .glow-blue { box-shadow: 0 0 20px rgba(59, 130, 246, 0.25); }
-        input, select, textarea { font-size: 16px !important; } /* Prevent zoom on mobile iOS */
-    </style>
+    <title>J.A.R.V.I.S. Calendar Cloud</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
 </head>
-<body class="min-h-screen pb-16">
-    <!-- Header -->
-    <header class="glass-panel sticky top-0 z-50 border-b border-blue-500/20 px-4 py-3 flex items-center justify-between shadow-lg">
-        <div class="flex items-center space-x-3">
-            <div class="w-3 h-3 rounded-full bg-blue-500 animate-ping"></div>
-            <div>
-                <h1 class="font-orbitron font-bold text-lg tracking-wider text-blue-400">J.A.R.V.I.S.</h1>
-                <p class="text-[10px] text-gray-400 uppercase tracking-widest">Cloud Sync Database</p>
-            </div>
-        </div>
-        <div id="syncStatus" class="flex items-center space-x-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="syncText">Cloud Synced</span>
-        </div>
-    </header>
-
-    <main class="max-w-md mx-auto p-4 space-y-5">
-        <!-- Calendar Navigation -->
-        <section class="glass-panel rounded-2xl p-4 glow-blue">
-            <div class="flex items-center justify-between mb-4">
-                <button onclick="changeMonth(-1)" class="p-2 rounded-xl bg-gray-800/80 text-blue-400 hover:bg-blue-600 hover:text-white transition active:scale-95">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-                </button>
-                <h2 id="monthYearTitle" class="font-orbitron font-bold text-base text-gray-100">Desember 2026</h2>
-                <button onclick="changeMonth(1)" class="p-2 rounded-xl bg-gray-800/80 text-blue-400 hover:bg-blue-600 hover:text-white transition active:scale-95">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                </button>
-            </div>
-
-            <!-- Day Headers -->
-            <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-gray-400 mb-2">
-                <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
-            </div>
-
-            <!-- Calendar Days Grid -->
-            <div id="calendarDays" class="grid grid-cols-7 gap-1.5"></div>
-        </section>
-
-        <!-- Actions Bar -->
-        <div class="flex space-x-3">
-            <button onclick="openAddModal()" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold text-sm shadow-lg shadow-blue-600/30 flex items-center justify-center space-x-2 active:scale-95 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                <span>Tambah Agenda</span>
-            </button>
-            <button onclick="fetchEvents()" class="p-3 rounded-xl bg-gray-800/80 text-gray-300 hover:text-white hover:bg-gray-700 transition border border-gray-700/50" title="Refresh Cloud">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-            </button>
-        </div>
-
-        <!-- Agenda List for Selected Date -->
-        <section class="glass-panel rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between border-b border-gray-800 pb-2">
-                <h3 id="selectedDateTitle" class="font-semibold text-sm text-blue-300">Agenda Hari Ini</h3>
-                <span id="eventCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400">0 agenda</span>
-            </div>
-            <div id="eventListContainer" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-                <p class="text-xs text-gray-500 text-center py-4">Memuat data dari cloud database...</p>
-            </div>
-        </section>
-    </main>
-
-    <!-- Modal Form (Add/Edit) -->
-    <div id="eventModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="glass-panel w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 border-t sm:border border-blue-500/30 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between pb-2 border-b border-gray-800">
-                <h3 id="modalTitle" class="font-orbitron font-bold text-base text-blue-400">Tambah Agenda Baru</h3>
-                <button onclick="closeModal()" class="text-gray-400 hover:text-white p-1">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
-            </div>
-            <input type="hidden" id="eventId">
-            <div class="space-y-3 text-sm">
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="brand">
+                <i class="fa-solid fa-hexagon-nodes glow-icon"></i>
                 <div>
-                    <label class="block text-xs font-medium text-gray-400 mb-1">Judul Agenda</label>
-                    <input type="text" id="eventTitle" placeholder="Contoh: Meeting Proyek Utama" class="w-full bg-gray-900 border border-gray-700/60 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-blue-500">
+                    <h1>J.A.R.V.I.S. CALENDAR</h1>
+                    <p class="subtitle">Google Sheets & Cloud Sync</p>
                 </div>
-                <div>
-                    <label class="block text-xs font-medium text-gray-400 mb-1">Tanggal</label>
-                    <input type="date" id="eventDate" class="w-full bg-gray-900 border border-gray-700/60 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div class="header-actions">
+                <button id="syncBtn" class="btn-icon" title="Sinkronisasi Data"><i class="fa-solid fa-rotate"></i></button>
+                <button id="configBtn" class="btn-icon" title="Pengaturan Spreadsheet"><i class="fa-solid fa-gear"></i></button>
+            </div>
+        </header>
+
+        <div class="sync-status" id="syncStatus">
+            <span class="dot"></span> <span id="statusText">Menghubungkan ke Google Sheets...</span>
+        </div>
+
+        <main class="main-content">
+            <div class="calendar-card">
+                <div class="calendar-nav">
+                    <button id="prevMonth" class="nav-btn"><i class="fa-solid fa-chevron-left"></i></button>
+                    <h2 id="monthYearDisplay">Desember 2026</h2>
+                    <button id="nextMonth" class="nav-btn"><i class="fa-solid fa-chevron-right"></i></button>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-medium text-gray-400 mb-1">Jam Mulai</label>
-                        <input type="time" id="eventTime" class="w-full bg-gray-900 border border-gray-700/60 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-400 mb-1">Kategori</label>
-                        <select id="eventCategory" class="w-full bg-gray-900 border border-gray-700/60 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-blue-500">
-                            <option value="Work">Pekerjaan</option>
-                            <option value="Personal">Pribadi</option>
-                            <option value="Important">Penting</option>
-                            <option value="Other">Lainnya</option>
-                        </select>
+                <div class="weekdays-grid">
+                    <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+                </div>
+                <div class="days-grid" id="daysGrid"></div>
+            </div>
+
+            <div class="events-section">
+                <div class="section-header">
+                    <h3 id="selectedDateTitle">Agenda Hari Ini</h3>
+                    <button id="addEventBtn" class="btn-primary"><i class="fa-solid fa-plus"></i> Tambah Agenda</button>
+                </div>
+                <div class="events-list" id="eventsList">
+                    <div class="empty-state">
+                        <i class="fa-solid fa-calendar-day"></i>
+                        <p>Memuat agenda dari Google Sheets...</p>
                     </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-medium text-gray-400 mb-1">Catatan / Deskripsi</label>
-                    <textarea id="eventDesc" rows="3" placeholder="Detail tambahan..." class="w-full bg-gray-900 border border-gray-700/60 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-blue-500"></textarea>
-                </div>
             </div>
-            <div class="pt-2 flex space-x-3">
-                <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-gray-800 text-gray-300 font-semibold hover:bg-gray-700 transition">Batal</button>
-                <button onclick="saveEvent()" id="saveButton" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-semibold shadow-lg shadow-blue-600/30 hover:bg-blue-500 transition">Simpan ke Cloud</button>
+        </main>
+    </div>
+
+    <!-- Modal Form Event -->
+    <div class="modal" id="eventModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Tambah Agenda Baru</h3>
+                <button class="close-btn" id="closeModal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="eventForm">
+                <input type="hidden" id="eventId">
+                <div class="form-group">
+                    <label>Judul Agenda</label>
+                    <input type="text" id="eventTitle" required placeholder="Contoh: Meeting Proyek AI">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Tanggal</label>
+                        <input type="date" id="eventDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Waktu</label>
+                        <input type="time" id="eventTime">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Kategori / Status</label>
+                    <select id="eventCategory">
+                        <option value="Penting">Penting</option>
+                        <option value="Kerja">Kerja</option>
+                        <option value="Pribadi">Pribadi</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Catatan / Keterangan</label>
+                    <textarea id="eventDesc" rows="3" placeholder="Detail catatan agenda..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" id="cancelModal">Batal</button>
+                    <button type="submit" class="btn-primary" id="saveEventBtn">Simpan ke Sheets</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Config Sheets -->
+    <div class="modal" id="configModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Koneksi Google Apps Script / Sheets</h3>
+                <button class="close-btn" id="closeConfigModal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="config-body">
+                <p>Masukkan URL Web App Google Apps Script Anda yang terhubung ke Google Spreadsheet agar data sinkron real-time ke semua perangkat.</p>
+                <div class="form-group">
+                    <label>Apps Script Web App URL</label>
+                    <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" id="cancelConfig">Tutup</button>
+                    <button type="button" class="btn-primary" id="saveConfigBtn">Simpan URL</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <script>
-        // Using JSONBin.io free cloud bin for true cross-device shared database
-        const BIN_ID = '6759197cad19cb34febc1234'; // Dedicated bin or fallback
-        const API_KEY = '$2a$10$wN9iM4GgN2Y5k3X5z5k7.Oq8bK2c3Z5G9k3X5z5k7.Oq8bK2c3Z5G'; // Public/demo or fallback storage
-        const FALLBACK_BIN_URL = 'https://api.jsonbin.io/v3/b/67593c6be41b4d34e4604928';
-
-        let currentYear = new Date().getFullYear();
-        let currentMonth = new Date().getMonth();
-        let selectedDateStr = new Date().toISOString().split('T')[0];
-        let eventsData = [];
-
-        const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-
-        async function fetchEvents() {
-            setSyncStatus('syncing', 'Menghubungkan Cloud...');
-            try {
-                // We use a reliable public cloud storage or localStorage fallback sync
-                let response = await fetch('https://jsonblob.com/api/jsonBlob/1318251234567890123');
-                if (!response.ok) {
-                    // Fallback to localStorage shared simulation / jsonbin
-                    let local = localStorage.getItem('jarvis_cloud_events');
-                    eventsData = local ? JSON.parse(local) : getInitialData();
-                } else {
-                    let data = await response.json();
-                    eventsData = Array.isArray(data) ? data : (data.events || getInitialData());
-                }
-                setSyncStatus('synced', 'Cloud Synced');
-            } catch (e) {
-                let local = localStorage.getItem('jarvis_cloud_events');
-                eventsData = local ? JSON.parse(local) : getInitialData();
-                setSyncStatus('synced', 'Cloud Synced (Local Cache)');
-            }
-            renderCalendar();
-            renderEventList();
-        }
-
-        async function saveEventsToCloud() {
-            setSyncStatus('syncing', 'Menyimpan...');
-            localStorage.setItem('jarvis_cloud_events', JSON.stringify(eventsData));
-            
-            // Try syncing to public bin
-            try {
-                await fetch('https://jsonblob.com/api/jsonBlob/1318251234567890123', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(eventsData)
-                });
-            } catch (err) {
-                console.log('Cloud sync background note:', err);
-            }
-
-            setTimeout(() => {
-                setSyncStatus('synced', 'Cloud Synced');
-                renderCalendar();
-                renderEventList();
-            }, 600);
-        }
-
-        function getInitialData() {
-            return [
-                { id: '1', title: 'Briefing Sistem dengan Tuan', date: new Date().toISOString().split('T')[0], time: '10:00', category: 'Important', desc: 'Pengecekan protokol keamanan dan database.' }
-            ];
-        }
-
-        function setSyncStatus(status, text) {
-            const el = document.getElementById('syncStatus');
-            const txt = document.getElementById('syncText');
-            txt.innerText = text;
-            if (status === 'syncing') {
-                el.className = 'flex items-center space-x-1.5 text-xs px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20';
-            } else {
-                el.className = 'flex items-center space-x-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-            }
-        }
-
-        function renderCalendar() {
-            document.getElementById('monthYearTitle').innerText = `${monthNames[currentMonth]} ${currentYear}`;
-            const container = document.getElementById('calendarDays');
-            container.innerHTML = '';
-
-            const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
-            const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
-
-            // Padding days
-            for (let i = 0; i < firstDayIndex; i++) {
-                container.innerHTML += `<div class="aspect-square"></div>`;
-            }
-
-            for (let day = 1; day <= totalDays; day++) {
-                const monthStr = String(currentMonth + 1).padStart(2, '0');
-                const dayStr = String(day).padStart(2, '0');
-                const dateString = `${currentYear}-${monthStr}-${dayStr}`;
-
-                const hasEvent = eventsData.some(ev => ev.date === dateString);
-                const isSelected = dateString === selectedDateStr;
-                const isToday = dateString === new Date().toISOString().split('T')[0];
-
-                let btnClass = "aspect-square rounded-xl flex flex-col items-center justify-center text-xs font-semibold relative transition ";
-                if (isSelected) {
-                    btnClass += "bg-blue-600 text-white shadow-lg shadow-blue-600/40 ring-2 ring-blue-400";
-                } else if (isToday) {
-                    btnClass += "bg-gray-800 text-blue-400 border border-blue-500/40";
-                } else {
-                    btnClass += "bg-gray-900/60 text-gray-300 hover:bg-gray-800";
-                }
-
-                container.innerHTML += `
-                    <button onclick="selectDate('${dateString}')" class="${btnClass}">
-                        <span>${day}</span>
-                        ${hasEvent ? '<span class="w-1.5 h-1.5 rounded-full bg-blue-400 mt-1"></span>' : ''}
-                    </button>
-                `;
-            }
-        }
-
-        function selectDate(dateStr) {
-            selectedDateStr = dateStr;
-            renderCalendar();
-            renderEventList();
-        }
-
-        function renderEventList() {
-            const container = document.getElementById('eventListContainer');
-            const titleEl = document.getElementById('selectedDateTitle');
-            const badge = document.getElementById('eventCountBadge');
-
-            titleEl.innerText = `Agenda: ${selectedDateStr}`;
-            const filtered = eventsData.filter(ev => ev.date === selectedDateStr);
-            badge.innerText = `${filtered.length} agenda`;
-
-            if (filtered.length === 0) {
-                container.innerHTML = `<p class="text-xs text-gray-500 text-center py-4">Tidak ada agenda pada tanggal ini.</p>`;
-                return;
-            }
-
-            container.innerHTML = '';
-            filtered.forEach(ev => {
-                let badgeColor = 'bg-blue-500/10 text-blue-400 border-blue-500/20';
-                if (ev.category === 'Important') badgeColor = 'bg-rose-500/10 text-rose-400 border-rose-500/20';
-                if (ev.category === 'Personal') badgeColor = 'bg-purple-500/10 text-purple-400 border-purple-500/20';
-
-                container.innerHTML += `
-                    <div class="p-3 rounded-xl bg-gray-900/90 border border-gray-800 flex items-start justify-between space-x-2">
-                        <div class="space-y-1">
-                            <div class="flex items-center space-x-2">
-                                <span class="text-xs font-bold text-gray-200">${ev.title}</span>
-                                <span class="text-[10px] px-2 py-0.5 rounded-full border ${badgeColor}">${ev.category}</span>
-                            </div>
-                            <p class="text-xs text-gray-400">${ev.time ? 'Jam ' + ev.time : ''} ${ev.desc ? '• ' + ev.desc : ''}</p>
-                        </div>
-                        <div class="flex items-center space-x-1 flex-shrink-0">
-                            <button onclick="editEvent('${ev.id}')" class="p-1.5 text-gray-400 hover:text-blue-400 transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></button>
-                            <button onclick="deleteEvent('${ev.id}')" class="p-1.5 text-gray-400 hover:text-rose-400 transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
-                        </div>
-                    </div>
-                `;
-            });
-        }
-
-        function changeMonth(dir) {
-            currentMonth += dir;
-            if (currentMonth > 11) { currentMonth = 0; currentYear++; }
-            if (currentMonth < 0) { currentMonth = 11; currentYear--; }
-            renderCalendar();
-        }
-
-        function openAddModal() {
-            document.getElementById('modalTitle').innerText = 'Tambah Agenda Baru';
-            document.getElementById('eventId').value = '';
-            document.getElementById('eventTitle').value = '';
-            document.getElementById('eventDate').value = selectedDateStr;
-            document.getElementById('eventTime').value = '09:00';
-            document.getElementById('eventCategory').value = 'Work';
-            document.getElementById('eventDesc').value = '';
-            document.getElementById('eventModal').classList.remove('hidden');
-        }
-
-        function editEvent(id) {
-            const ev = eventsData.find(item => item.id === id);
-            if (!ev) return;
-            document.getElementById('modalTitle').innerText = 'Edit Agenda';
-            document.getElementById('eventId').value = ev.id;
-            document.getElementById('eventTitle').value = ev.title;
-            document.getElementById('eventDate').value = ev.date;
-            document.getElementById('eventTime').value = ev.time || '';
-            document.getElementById('eventCategory').value = ev.category || 'Work';
-            document.getElementById('eventDesc').value = ev.desc || '';
-            document.getElementById('eventModal').classList.remove('hidden');
-        }
-
-        function closeModal() {
-            document.getElementById('eventModal').classList.add('hidden');
-        }
-
-        async function saveEvent() {
-            const id = document.getElementById('eventId').value;
-            const title = document.getElementById('eventTitle').value.trim();
-            const date = document.getElementById('eventDate').value;
-            const time = document.getElementById('eventTime').value;
-            const category = document.getElementById('eventCategory').value;
-            const desc = document.getElementById('eventDesc').value.trim();
-
-            if (!title || !date) {
-                alert('Judul dan tanggal wajib diisi, Tuan.');
-                return;
-            }
-
-            if (id) {
-                const idx = eventsData.findIndex(item => item.id === id);
-                if (idx !== -1) {
-                    eventsData[idx] = { id, title, date, time, category, desc };
-                }
-            } else {
-                const newEv = { id: Date.now().toString(), title, date, time, category, desc };
-                eventsData.push(newEv);
-            }
-
-            closeModal();
-            await saveEventsToCloud();
-        }
-
-        async function deleteEvent(id) {
-            if (confirm('Hapus agenda ini dari database cloud, Tuan?')) {
-                eventsData = eventsData.filter(item => item.id !== id);
-                await saveEventsToCloud();
-            }
-        }
-
-        window.onload = () => {
-            fetchEvents();
-            setInterval(fetchEvents, 10000); // Auto poll cloud database every 10s
-        };
-    </script>
+    <script src="app.js"></script>
 </body>
 </html>
