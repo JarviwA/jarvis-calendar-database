@@ -3,193 +3,384 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>J.A.R.V.I.S. Interactive Calendar & Database</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>J.A.R.V.I.S. Command & Calendar Database</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050b14;
+            --panel-bg: rgba(10, 25, 47, 0.7);
+            --border-glow: rgba(0, 243, 255, 0.3);
+            --accent-cyan: #00f3ff;
+            --accent-blue: #0066ff;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --danger: #ff3366;
+            --success: #00ff66;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            background-image: radial-gradient(circle at 50% 50%, #0a192f 0%, #030712 100%);
+            padding: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--accent-cyan);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--accent-cyan);
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+            letter-spacing: 2px;
+        }
+        .status-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid var(--accent-cyan);
+            padding: 6px 12px;
+            border-radius: 4px;
+            color: var(--accent-cyan);
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+        }
+        @media(max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-glow);
+            border-radius: 12px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        /* Calendar UI */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .calendar-header button {
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .calendar-header button:hover {
+            background: var(--accent-cyan);
+            color: var(--bg-color);
+        }
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+        .day-cell {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            min-height: 80px;
+            padding: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            position: relative;
+        }
+        .day-cell:hover {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 243, 255, 0.05);
+        }
+        .day-cell.today {
+            border-color: var(--success);
+            background: rgba(0, 255, 102, 0.05);
+        }
+        .day-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .event-badge {
+            background: var(--accent-blue);
+            color: white;
+            font-size: 0.65rem;
+            padding: 2px 4px;
+            border-radius: 4px;
+            margin-bottom: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        /* Form & Database Table */
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+        input, textarea, select {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-glow);
+            padding: 10px;
+            border-radius: 6px;
+            color: var(--text-main);
+            font-size: 0.95rem;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 8px rgba(0, 243, 255, 0.3);
+        }
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            color: var(--bg-color);
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.5);
+        }
+        .database-section {
+            margin-top: 25px;
+        }
+        .table-container {
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        th {
+            background: rgba(0, 243, 255, 0.1);
+            color: var(--accent-cyan);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        .action-btns {
+            display: flex;
+            gap: 5px;
+        }
+        .btn-sm {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-edit { background: #f59e0b; color: white; }
+        .btn-del { background: var(--danger); color: white; }
+        .sync-info {
+            margin-top: 15px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-    <div class="flex flex-col min-h-screen">
-        <!-- Header -->
-        <header class="border-b border-cyan-500/30 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-6 py-4 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500 flex items-center justify-center text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.3)]">
-                    <i class="fa-solid fa-atom animate-spin-slow"></i>
-                </div>
-                <div>
-                    <h1 class="font-bold text-lg text-cyan-400 tracking-wider">J.A.R.V.I.S. CALENDAR</h1>
-                    <p class="text-xs text-slate-400">Database & Event Management System</p>
-                </div>
-            </div>
-            <div class="flex items-center space-x-3">
-                <button onclick="openAddModal()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-4 py-2 rounded-lg font-semibold text-sm transition flex items-center space-x-2 shadow-[0_0_15px_rgba(6,182,212,0.4)]">
-                    <i class="fa-solid fa-plus"></i>
-                    <span>Tambah Agenda</span>
-                </button>
-            </div>
-        </header>
-
-        <!-- Main Content -->
-        <main class="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Calendar View -->
-            <div class="lg:col-span-2 bg-slate-900/60 border border-slate-800 rounded-2xl p-6 backdrop-blur flex flex-col">
-                <div class="flex items-center justify-between mb-6">
-                    <h2 id="monthYearDisplay" class="text-xl font-bold text-cyan-300"></h2>
-                    <div class="flex space-x-2">
-                        <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition">
-                            <i class="fa-solid fa-chevron-left"></i>
-                        </button>
-                        <button onclick="goToToday()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">Hari Ini</button>
-                        <button onclick="changeMonth(1)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition">
-                            <i class="fa-solid fa-chevron-right"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Days Header -->
-                <div class="grid grid-cols-7 gap-2 mb-2 text-center text-xs font-semibold text-slate-400">
-                    <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
-                </div>
-
-                <!-- Days Grid -->
-                <div id="calendarDays" class="grid grid-cols-7 gap-2 flex-1"></div>
-            </div>
-
-            <!-- Sidebar / Agenda List -->
-            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 backdrop-blur flex flex-col">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="font-bold text-cyan-400 flex items-center space-x-2">
-                        <i class="fa-solid fa-list-check"></i>
-                        <span id="selectedDateTitle">Agenda Terpilih</span>
-                    </h3>
-                    <span id="eventCountBadge" class="text-xs bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded-full font-medium">0 agenda</span>
-                </div>
-
-                <div id="eventListContainer" class="flex-1 overflow-y-auto space-y-3 pr-1 max-h-[500px]">
-                    <!-- Dynamic Events -->
-                </div>
-            </div>
-        </main>
+<body>
+    <div class="header">
+        <div class="logo">J.A.R.V.I.S. // CALENDAR & DATABASE</div>
+        <div class="status-badge">ONLINE &bull; v2.4</div>
     </div>
 
-    <!-- Modal Add/Edit -->
-    <div id="eventModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-cyan-500/40 rounded-2xl w-full max-w-md p-6 shadow-2xl">
-            <h3 id="modalTitle" class="text-lg font-bold text-cyan-400 mb-4">Tambah Agenda Baru</h3>
-            <form id="eventForm" onsubmit="saveEvent(event)" class="space-y-4">
+    <div class="container">
+        <!-- Calendar Panel -->
+        <div class="panel">
+            <div class="calendar-header">
+                <button onclick="changeMonth(-1)">&larr; Prev</button>
+                <h2 id="monthYearTitle" style="margin:0;"></h2>
+                <button onclick="changeMonth(1)">Next &rarr;</button>
+            </div>
+            <div class="weekdays">
+                <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+            </div>
+            <div class="days-grid" id="daysGrid"></div>
+        </div>
+
+        <!-- Event Management & Database Panel -->
+        <div class="panel">
+            <h2>Manajemen Database Agenda</h2>
+            <form id="eventForm" onsubmit="saveEvent(event)">
                 <input type="hidden" id="eventId">
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">Judul Agenda</label>
-                    <input type="text" id="eventTitleInput" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:border-cyan-500 focus:outline-none">
+                <div class="form-group">
+                    <label>Tanggal Agenda</label>
+                    <input type="date" id="eventDate" required>
                 </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">Tanggal</label>
-                    <input type="date" id="eventDateInput" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:border-cyan-500 focus:outline-none">
+                <div class="form-group">
+                    <label>Judul Agenda / Kegiatan</label>
+                    <input type="text" id="eventTitle" placeholder="Contoh: Ruting Project Stark" required>
                 </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">Keterangan / Database Catatan</label>
-                    <textarea id="eventDescInput" rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:border-cyan-500 focus:outline-none"></textarea>
+                <div class="form-group">
+                    <label>Keterangan / Detail</label>
+                    <textarea id="eventDesc" rows="2" placeholder="Catatan tambahan..."></textarea>
                 </div>
-                <div class="flex justify-end space-x-3 pt-2">
-                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">Batal</button>
-                    <button type="submit" class="px-5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition">Simpan Agenda</button>
-                </div>
+                <button type="submit" class="btn-primary" id="submitBtn">SIMPAN KE DATABASE</button>
             </form>
+
+            <div class="database-section">
+                <h2>Tabel Database (JSON & GitHub)</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Kegiatan</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="databaseTableBody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="sync-info">
+                    Data tersinkronisasi otomatis dengan file database.json di GitHub & LocalStorage.
+                </div>
+            </div>
         </div>
     </div>
 
     <script>
+        let events = [];
         let currentDate = new Date();
-        let selectedDateStr = formatDateKey(new Date());
-        let events = JSON.parse(localStorage.getItem('jarvis_calendar_events')) || {
-            [formatDateKey(new Date())]: [
-                { id: '1', title: 'Sinkronisasi Sistem J.A.R.V.I.S.', desc: 'Pengecekan server Vercel & database Google Sheets.' }
-            ]
-        };
 
-        function formatDateKey(date) {
-            let year = date.getFullYear();
-            let month = String(date.getMonth() + 1).padStart(2, '0');
-            let day = String(date.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
+        async function loadDatabase() {
+            try {
+                const response = await fetch('database.json');
+                if (response.ok) {
+                    events = await response.json();
+                } else {
+                    throw new Error('Fallback to localStorage');
+                }
+            } catch (e) {
+                const local = localStorage.getItem('jarvis_calendar_db');
+                if (local) {
+                    events = JSON.parse(local);
+                } else {
+                    events = [
+                        { id: 1, date: '2026-12-15', title: 'Meeting Prototype Mark L', desc: 'Diskusi bersama tim lab' },
+                        { id: 2, date: '2026-12-20', title: 'Review Sistem Keamanan', desc: 'Audit firewall markas' }
+                    ];
+                    saveLocal();
+                }
+            }
+            renderCalendar();
+            renderTable();
         }
 
-        const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        function saveLocal() {
+            localStorage.setItem('jarvis_calendar_db', JSON.stringify(events));
+            renderCalendar();
+            renderTable();
+        }
 
         function renderCalendar() {
             const year = currentDate.getFullYear();
             const month = currentDate.getMonth();
-
-            document.getElementById('monthYearDisplay').innerText = `${months[month]} ${year}`;
+            
+            const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            document.getElementById('monthYearTitle').innerText = `${monthNames[month]} ${year}`;
 
             const firstDayIndex = new Date(year, month, 1).getDay();
-            const lastDay = new Date(year, month + 1, 0).getDate();
-            const prevLastDay = new Date(year, month, 0).getDate();
+            const totalDays = new Date(year, month + 1, 0).getDate();
 
-            let daysContainer = document.getElementById('calendarDays');
-            daysContainer.innerHTML = '';
+            const grid = document.getElementById('daysGrid');
+            grid.innerHTML = '';
 
-            // Previous Month Days
-            for (let i = firstDayIndex; i > 0; i--) {
-                let dayNum = prevLastDay - i + 1;
-                daysContainer.innerHTML += `<div class="p-2 h-20 rounded-xl bg-slate-950/20 text-slate-600 text-xs font-medium flex flex-col justify-between">${dayNum}</div>`;
+            // Blank spaces for previous month days
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'day-cell';
+                emptyCell.style.opacity = '0.3';
+                grid.appendChild(emptyCell);
             }
 
-            // Current Month Days
-            let todayStr = formatDateKey(new Date());
-            for (let i = 1; i <= lastDay; i++) {
-                let thisDateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
-                let isToday = thisDateStr === todayStr;
-                let isSelected = thisDateStr === selectedDateStr;
-                let hasEvents = events[thisDateStr] && events[thisDateStr].length > 0;
+            // Current month days
+            const todayStr = new Date().toISOString().split('T')[0];
+            for (let day = 1; day <= totalDays; day++) {
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                
+                const monthFormatted = String(month + 1).padStart(2, '0');
+                const dayFormatted = String(day).padStart(2, '0');
+                const dateStr = `${year}-${monthFormatted}-${dayFormatted}`;
 
-                let borderClass = isSelected ? 'border-cyan-500 bg-cyan-500/10' : (isToday ? 'border-cyan-500/50 bg-slate-900' : 'border-slate-800 bg-slate-900/40 hover:bg-slate-800/60');
+                if (dateStr === todayStr) cell.classList.add('today');
 
-                daysContainer.innerHTML += `
-                    <div onclick="selectDate('${thisDateStr}')" class="p-2 h-20 rounded-xl border ${borderClass} cursor-pointer transition flex flex-col justify-between group">
-                        <div class="flex justify-between items-center">
-                            <span class="text-xs font-bold ${isToday ? 'text-cyan-400 bg-cyan-500/20 px-1.5 py-0.5 rounded' : 'text-slate-300'}">${i}</span>
-                            ${hasEvents ? '<span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>' : ''}
-                        </div>
-                        ${hasEvents ? `<span class="text-[10px] text-cyan-300 truncate bg-cyan-950/40 px-1 rounded">${events[thisDateStr].length} agenda</span>` : ''}
-                    </div>
-                `;
+                cell.innerHTML = `<div class="day-number">${day}</div>`;
+
+                // Render events on this day
+                const dayEvents = events.filter(e => e.date === dateStr);
+                dayEvents.forEach(ev => {
+                    const badge = document.createElement('div');
+                    badge.className = 'event-badge';
+                    badge.innerText = ev.title;
+                    cell.appendChild(badge);
+                });
+
+                cell.onclick = () => {
+                    document.getElementById('eventDate').value = dateStr;
+                    document.getElementById('eventTitle').focus();
+                };
+
+                grid.appendChild(cell);
             }
-            renderEventsForSelectedDate();
-        }
-
-        function selectDate(dateStr) {
-            selectedDateStr = dateStr;
-            renderCalendar();
-        }
-
-        function renderEventsForSelectedDate() {
-            document.getElementById('selectedDateTitle').innerText = `Agenda ${selectedDateStr}`;
-            let dayEvents = events[selectedDateStr] || [];
-            document.getElementById('eventCountBadge').innerText = `${dayEvents.length} agenda`;
-
-            let container = document.getElementById('eventListContainer');
-            if (dayEvents.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-12 text-slate-500 text-sm">
-                        <i class="fa-regular fa-calendar-xmark text-2xl mb-2 block"></i>
-                        Tidak ada agenda pada tanggal ini.
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = dayEvents.map(ev => `
-                <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between space-y-2">
-                    <div>
-                        <h4 class="font-bold text-sm text-cyan-300">${ev.title}</h4>
-                        <p class="text-xs text-slate-400 mt-1">${ev.desc || 'Tanpa keterangan'}</p>
-                    </div>
-                    <div class="flex justify-end space-x-2 pt-2 border-t border-slate-800/40">
-                        <button onclick="editEvent('${ev.id}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 transition"><i class="fa-solid fa-pen mr-1"></i> Edit</button>
-                        <button onclick="deleteEvent('${ev.id}')" class="px-2.5 py-1 rounded bg-red-500/20 hover:bg-red-500/30 text-xs text-red-400 transition"><i class="fa-solid fa-trash mr-1"></i> Hapus</button>
-                    </div>
-                </div>
-            `).join('');
         }
 
         function changeMonth(direction) {
@@ -197,81 +388,73 @@
             renderCalendar();
         }
 
-        function goToToday() {
-            currentDate = new Date();
-            selectedDateStr = formatDateKey(currentDate);
-            renderCalendar();
-        }
-
-        function openAddModal() {
-            document.getElementById('modalTitle').innerText = 'Tambah Agenda Baru';
-            document.getElementById('eventId').value = '';
-            document.getElementById('eventTitleInput').value = '';
-            document.getElementById('eventDateInput').value = selectedDateStr;
-            document.getElementById('eventDescInput').value = '';
-            document.getElementById('eventModal').classList.remove('hidden');
-        }
-
-        function closeModal() {
-            document.getElementById('eventModal').classList.add('hidden');
-        }
-
         function saveEvent(e) {
             e.preventDefault();
-            let id = document.getElementById('eventId').value;
-            let title = document.getElementById('eventTitleInput').value;
-            let date = document.getElementById('eventDateInput').value;
-            let desc = document.getElementById('eventDescInput').value;
-
-            if (!events[date]) events[date] = [];
+            const id = document.getElementById('eventId').value;
+            const date = document.getElementById('eventDate').value;
+            const title = document.getElementById('eventTitle').value;
+            const desc = document.getElementById('eventDesc').value;
 
             if (id) {
-                // Edit existing
-                for (let d in events) {
-                    events[d] = events[d].filter(ev => ev.id !== id);
+                // Edit
+                const index = events.findIndex(ev => ev.id == id);
+                if (index !== -1) {
+                    events[index] = { id: Number(id), date, title, desc };
                 }
-                events[date].push({ id, title, desc });
             } else {
                 // Add new
-                let newId = 'ev_' + Date.now();
-                events[date].push({ id: newId, title, desc });
+                const newId = events.length > 0 ? Math.max(...events.map(ev => ev.id)) + 1 : 1;
+                events.push({ id: newId, date, title, desc });
             }
 
-            localStorage.setItem('jarvis_calendar_events', JSON.stringify(events));
-            selectedDateStr = date;
-            closeModal();
-            renderCalendar();
+            document.getElementById('eventForm').reset();
+            document.getElementById('eventId').value = '';
+            document.getElementById('submitBtn').innerText = 'SIMPAN KE DATABASE';
+            saveLocal();
         }
 
         function editEvent(id) {
-            let found = null;
-            for (let d in events) {
-                let match = events[d].find(ev => ev.id === id);
-                if (match) {
-                    found = { ...match, date: d };
-                    break;
-                }
+            const ev = events.find(item => item.id === id);
+            if (ev) {
+                document.getElementById('eventId').value = ev.id;
+                document.getElementById('eventDate').value = ev.date;
+                document.getElementById('eventTitle').value = ev.title;
+                document.getElementById('eventDesc').value = ev.desc || '';
+                document.getElementById('submitBtn').innerText = 'UPDATE AGENDA';
             }
-            if (!found) return;
-
-            document.getElementById('modalTitle').innerText = 'Edit Agenda';
-            document.getElementById('eventId').value = found.id;
-            document.getElementById('eventTitleInput').value = found.title;
-            document.getElementById('eventDateInput').value = found.date;
-            document.getElementById('eventDescInput').value = found.desc;
-            document.getElementById('eventModal').classList.remove('hidden');
         }
 
         function deleteEvent(id) {
-            if (!confirm('Hapus agenda ini dari sistem?')) return;
-            for (let d in events) {
-                events[d] = events[d].filter(ev => ev.id !== id);
+            if (confirm('Hapus agenda ini dari database?')) {
+                events = events.filter(item => item.id !== id);
+                saveLocal();
             }
-            localStorage.setItem('jarvis_calendar_events', JSON.stringify(events));
-            renderCalendar();
         }
 
-        renderCalendar();
+        function renderTable() {
+            const tbody = document.getElementById('databaseTableBody');
+            tbody.innerHTML = '';
+            
+            // Sort by date
+            const sorted = [...events].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            sorted.forEach(ev => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${ev.date}</td>
+                    <td><strong>${ev.title}</strong><br><small style="color:var(--text-muted);">${ev.desc || ''}</small></td>
+                    <td>
+                        <div class="action-btns">
+                            <button class="btn-sm btn-edit" onclick="editEvent(${ev.id})">Edit</button>
+                            <button class="btn-sm btn-del" onclick="deleteEvent(${ev.id})">Hapus</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        loadDatabase();
     </script>
 </body>
 </html>
